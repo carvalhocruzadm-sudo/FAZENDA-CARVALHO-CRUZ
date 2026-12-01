@@ -1,5 +1,5 @@
 import NotificacoesVencimento from "../components/NotificacoesVencimento";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import Formulario from "../components/Formulario";
 import LeitorBoleto from "../components/LeitorBoleto";
@@ -173,6 +173,24 @@ function datasRecorrentes(inicio, frequencia, vezes) {
   });
 }
 
+/**
+ * Os outros pagamentos da mesma repetição: mesma empresa e mesma descrição,
+ * só mudando o "(2/12)", "(3/12)"… do fim. Vem em ordem de vencimento,
+ * incluindo o próprio pagamento. Sem "(n/N)" na descrição → só ele mesmo.
+ */
+function pagamentosDaRepeticao(boletos, boleto) {
+  const partes = (b) => String(b.descricao ?? "").trim().match(/^(.*)\((\d+)\/(\d+)\)$/);
+  const meu = partes(boleto);
+  if (!meu) return [boleto];
+  const nome = (t) => String(t ?? "").trim().toLowerCase();
+  return boletos
+    .filter((b) => {
+      const p = partes(b);
+      return p && nome(p[1]) === nome(meu[1]) && p[3] === meu[3] && nome(b.empresa) === nome(boleto.empresa);
+    })
+    .sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+}
+
 // ─── Janela de um boleto (incluir, editar, apagar) ──────────────────────────
 
 /**
@@ -273,11 +291,38 @@ function EditorBoleto({ inicial, aviso, fotoParaLer, dados, salvar, remover, aoP
     }
   };
 
-  const apagar = async () => {
-    if (!window.confirm("Apagar este pagamento da programação?")) return;
-    await remover("boletos", reg.id);
-    aoFechar();
+  // Pagamento que se repete: pergunta se apaga só este ou os outros meses também.
+  // Os já pagos nunca são apagados junto (são histórico do que saiu do caixa).
+  const [perguntandoApagar, setPerguntandoApagar] = useState(false);
+  const perguntaRef = useRef(null);
+  useEffect(() => {
+    if (perguntandoApagar) perguntaRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [perguntandoApagar]);
+  const repeticao = useMemo(
+    () => (inicial.id ? pagamentosDaRepeticao(dados.boletos, dados.boletos.find((b) => b.id === inicial.id) ?? inicial) : []),
+    [dados.boletos, inicial],
+  );
+  const outrosAbertos = repeticao.filter((b) => b.id !== inicial.id && !b.pago);
+  const proximosAbertos = outrosAbertos.filter((b) => String(b.vencimento) > String(inicial.vencimento));
+
+  const apagarVarios = async (lista) => {
+    setSalvando(true);
+    try {
+      for (const b of lista) await remover("boletos", b.id);
+      aoFechar();
+    } catch (err) {
+      setErro(String(err?.message ?? err));
+      setSalvando(false);
+    }
   };
+
+  const apagar = async () => {
+    if (outrosAbertos.length) { setPerguntandoApagar(true); return; }
+    if (!window.confirm("Apagar este pagamento da programação?")) return;
+    await apagarVarios([{ id: reg.id }]);
+  };
+
+  const mesDe = (iso) => (iso ? `${MESES[Number(iso.slice(5, 7)) - 1]?.toLowerCase()}/${iso.slice(0, 4)}` : "");
 
   return (
     <Modal
@@ -295,6 +340,28 @@ function EditorBoleto({ inicial, aviso, fotoParaLer, dados, salvar, remover, aoP
         </>
       }
     >
+      {perguntandoApagar && (
+        <div className="aviso info apagar-repeticao" ref={perguntaRef}>
+          <b>Este pagamento se repete ({repeticao.length} vezes). O que você quer apagar?</b>
+          <div className="barra">
+            <button className="btn perigo" disabled={salvando} onClick={() => apagarVarios([{ id: reg.id }])}>
+              Só este ({mesDe(inicial.vencimento)})
+            </button>
+            {proximosAbertos.length > 0 && proximosAbertos.length < outrosAbertos.length && (
+              <button className="btn perigo" disabled={salvando} onClick={() => apagarVarios([{ id: reg.id }, ...proximosAbertos])}>
+                Este e os próximos ({proximosAbertos.length + 1})
+              </button>
+            )}
+            <button className="btn perigo" disabled={salvando} onClick={() => apagarVarios([{ id: reg.id }, ...outrosAbertos])}>
+              Todos os meses ({outrosAbertos.length + 1})
+            </button>
+            <button className="btn" disabled={salvando} onClick={() => setPerguntandoApagar(false)}>Não apagar</button>
+          </div>
+          {repeticao.some((b) => b.pago && b.id !== inicial.id) && (
+            <small>Os meses que já foram pagos não são apagados.</small>
+          )}
+        </div>
+      )}
       {aviso && <div className={`aviso ${aviso[0]}`}>{aviso[1]}</div>}
       {erro && <div className="aviso">{erro}</div>}
       {(reg.forma_pagamento || "Boleto") === "Boleto" && (
