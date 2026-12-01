@@ -794,3 +794,7 @@ img.ampliavel { cursor: zoom-in; }
 .ficha-insumo dt { color: var(--texto-2); font-size: 12px; }
 .ficha-insumo dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .tabela tbody tr.clicavel:hover { background: var(--fundo); }
+
+/* Apagar pagamento que se repete: só este ou os outros meses também */
+.apagar-repeticao { display: grid; gap: 10px; }
+.apagar-repeticao .barra { margin-bottom: 0; }
