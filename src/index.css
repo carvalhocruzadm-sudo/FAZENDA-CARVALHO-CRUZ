@@ -180,7 +180,16 @@ table { border-collapse: collapse; }
 .vazio { color: var(--texto-2); text-align: center; padding: 28px 12px; }
 
 /* Abas em forma de botão: a aberta fica verde. */
-.abas { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.abas { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 6px; }
+.abas button { flex-shrink: 0; }
+
+/* Barrinha de rolagem visível e fácil de puxar onde o conteúdo não cabe
+   (abas, tabelas, gráficos, menu lateral, janelas). */
+* { scrollbar-width: thin; scrollbar-color: #b9bfb3 transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c4c9bf; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #9aa294; background-clip: padding-box; }
 .abas button {
   border: 1px solid var(--linha); background: var(--cartao); padding: 7px 14px; cursor: pointer; color: var(--texto-2);
   border-radius: 20px; white-space: nowrap; font-weight: 600;

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const P = {
   painel: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
@@ -64,8 +64,36 @@ export function Stat({ rotulo, valor, sub, cor }) {
 }
 
 export function Abas({ abas, atual, aoTrocar, className = "" }) {
+  const caixa = useRef(null);
+
+  // A roda do mouse (para cima/baixo) rola as abas para o lado quando não cabem.
+  useEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const rodar = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const noFim = e.deltaY > 0 ? el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 : el.scrollLeft <= 0;
+      if (noFim) return; // deixa a página rolar normalmente
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", rodar, { passive: false });
+    return () => el.removeEventListener("wheel", rodar);
+  }, []);
+
+  // A aba aberta sempre fica à vista (não some cortada na beirada).
+  useEffect(() => {
+    const el = caixa.current;
+    const ativa = el?.querySelector("button.ativa");
+    if (!ativa) return;
+    const esq = ativa.offsetLeft - el.offsetLeft;
+    const dir = esq + ativa.offsetWidth;
+    if (esq < el.scrollLeft) el.scrollLeft = esq - 8;
+    else if (dir > el.scrollLeft + el.clientWidth) el.scrollLeft = dir - el.clientWidth + 8;
+  }, [atual]);
+
   return (
-    <div className={`abas ${className}`} role="tablist">
+    <div ref={caixa} className={`abas ${className}`} role="tablist">
       {abas.map(([id, rotulo]) => (
         <button key={id} role="tab" aria-selected={atual === id} className={atual === id ? "ativa" : ""} onClick={() => aoTrocar(id)}>
           {rotulo}
