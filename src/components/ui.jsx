@@ -33,6 +33,9 @@ const P = {
   nuvem: "M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-.5 9z",
   exportar: "M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4",
   importar: "M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4",
+  solo: "M3 9h18M3 14h18M3 19h18M8 9V5M8 5c0-1.5 1-2.5 2.5-2.5M8 5c0-1.5-1-2.5-2.5-2.5M7 12h.01M14 12h.01M11 17h.01M18 17h.01",
+  subiu: "M12 19V5M5 12l7-7 7 7",
+  desceu: "M12 5v14M5 12l7 7 7-7",
 };
 
 export function Icone({ nome, tamanho = 18, className }) {

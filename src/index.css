@@ -197,6 +197,7 @@ table { border-collapse: collapse; }
 .fotos { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
 .foto { position: relative; }
 .foto img { display: block; width: 110px; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e3d8; }
+.foto .pdf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 110px; height: 110px; border-radius: 8px; border: 1px solid #e3e3d8; background: var(--fundo); color: var(--texto-2); font-size: 12px; font-weight: 700; text-decoration: none; }
 .foto .btn { position: absolute; top: 4px; right: 4px; background: #fff; }
 .foto-nova { cursor: pointer; align-self: center; }
 
@@ -204,3 +205,16 @@ table { border-collapse: collapse; }
 .consulta { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .consulta .barra { width: 100%; }
 .consulta-texto { margin: 0; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 13px; line-height: 1.5; background: var(--fundo); border: 1px solid #e3e3d8; border-radius: 8px; padding: 12px; max-height: 320px; overflow: auto; }
+
+/* ─── Análise de solo ─────────────────────────────────────────────────────── */
+.sutil { color: var(--texto-2); }
+.link { background: none; border: 0; padding: 0; color: var(--verde); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c9c9bd; }
+.ponto.ok { background: var(--verde-claro); }
+.ponto.atencao { background: #e0b400; }
+.ponto.ruim { background: var(--vermelho); }
+.grade-graficos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 16px; }
+.grade-graficos .cartao + .cartao { margin-top: 0; }
+.mini-grafico { padding: 14px 16px; }
+.mini-grafico h2 { font-size: 13px; }
+.mini-grafico small { font-size: 11px; }

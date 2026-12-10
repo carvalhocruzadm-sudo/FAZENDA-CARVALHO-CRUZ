@@ -36,9 +36,32 @@ function reduzirFoto(arquivo, ladoMaior = 1000) {
 }
 
 const MAX_FOTOS = 6;
+/** PDF vai inteiro no registro: acima disso fica pesado para sincronizar. */
+const MAX_PDF_MB = 3;
+
+function lerPdf(arquivo) {
+  if (arquivo.size > MAX_PDF_MB * 1024 * 1024) {
+    return Promise.reject(new Error(`O PDF passa de ${MAX_PDF_MB} MB. Tire foto das páginas em vez de anexar o PDF.`));
+  }
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(leitor.result);
+    leitor.onerror = () => reject(new Error("Não consegui abrir esse PDF."));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+const ehPdf = (f) => String(f).startsWith("data:application/pdf");
+
+/** Abre o PDF guardado numa aba nova (o navegador não abre data: direto pelo link). */
+function abrirPdf(e, f) {
+  e.preventDefault();
+  const bytes = Uint8Array.from(atob(f.split(",")[1]), (c) => c.charCodeAt(0));
+  window.open(URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), "_blank");
+}
 
 /** `aoLerCodigo` recebe os números do código de barras achado numa foto nova (nota, boleto). */
-function Fotos({ valor, aoMudar, ladoMaior, tamanhosCodigo, aoLerCodigo }) {
+function Fotos({ valor, aoMudar, ladoMaior, tamanhosCodigo, aoLerCodigo, aceitaPdf }) {
   const fotos = valor ?? [];
   const [erro, setErro] = useState(null);
   const [lendo, setLendo] = useState(false);
@@ -47,12 +70,12 @@ function Fotos({ valor, aoMudar, ladoMaior, tamanhosCodigo, aoLerCodigo }) {
     const arquivos = [...e.target.files].slice(0, MAX_FOTOS - fotos.length);
     e.target.value = "";
     try {
-      const novas = await Promise.all(arquivos.map((a) => reduzirFoto(a, ladoMaior)));
+      const novas = await Promise.all(arquivos.map((a) => (a.type === "application/pdf" ? lerPdf(a) : reduzirFoto(a, ladoMaior))));
       setErro(null);
       aoMudar([...fotos, ...novas]);
       if (aoLerCodigo) {
         setLendo(true);
-        for (const f of novas) {
+        for (const f of novas.filter((x) => !ehPdf(x))) {
           const codigo = await lerCodigoDaFoto(f, tamanhosCodigo);
           if (codigo) { aoLerCodigo(codigo); break; }
         }
@@ -68,7 +91,9 @@ function Fotos({ valor, aoMudar, ladoMaior, tamanhosCodigo, aoLerCodigo }) {
     <div className="fotos">
       {fotos.map((f, i) => (
         <div key={i} className="foto">
-          <a href={f} target="_blank" rel="noreferrer"><img src={f} alt={`Foto ${i + 1}`} /></a>
+          {ehPdf(f)
+            ? <a href="#" className="pdf" onClick={(e) => abrirPdf(e, f)}><Icone nome="lista" tamanho={28} /> PDF {i + 1}</a>
+            : <a href={f} target="_blank" rel="noreferrer"><img src={f} alt={`Foto ${i + 1}`} /></a>}
           <button type="button" className="btn icone perigo" aria-label="Remover foto" onClick={() => aoMudar(fotos.filter((_, j) => j !== i))}>
             <Icone nome="lixo" tamanho={14} />
           </button>
@@ -76,8 +101,8 @@ function Fotos({ valor, aoMudar, ladoMaior, tamanhosCodigo, aoLerCodigo }) {
       ))}
       {fotos.length < MAX_FOTOS && (
         <label className="btn foto-nova">
-          <Icone nome="mais" /> Tirar / escolher foto
-          <input type="file" accept="image/*" multiple hidden onChange={adicionar} />
+          <Icone nome="mais" /> {aceitaPdf ? "Foto ou PDF" : "Tirar / escolher foto"}
+          <input type="file" accept={aceitaPdf ? "image/*,application/pdf" : "image/*"} multiple hidden onChange={adicionar} />
         </label>
       )}
       {lendo && <small>Procurando o código de barras…</small>}
@@ -110,7 +135,7 @@ function Campo({ chave, campo, reg, dados, aoMudar }) {
     case "fotos": {
       const [alvo, tamanhos] = campo.lerCodigo ?? [];
       controle = (
-        <Fotos valor={valor} aoMudar={set} ladoMaior={campo.ladoMaior} tamanhosCodigo={tamanhos}
+        <Fotos valor={valor} aoMudar={set} ladoMaior={campo.ladoMaior} tamanhosCodigo={tamanhos} aceitaPdf={campo.aceitaPdf}
           aoLerCodigo={alvo && !reg[alvo] ? (codigo) => aoMudar(alvo, codigo) : undefined} />
       );
       break;

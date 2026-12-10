@@ -462,6 +462,53 @@ drop policy if exists "equipe acessa fretes" on public.fretes;
 create policy "equipe acessa fretes" on public.fretes
   for all to authenticated using (true) with check (true);
 
+-- Análises de solo
+create table if not exists public.analises_solo (
+  id uuid primary key default gen_random_uuid(),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz
+);
+alter table public.analises_solo add column if not exists data date;
+alter table public.analises_solo add column if not exists talhao_id uuid;
+alter table public.analises_solo add column if not exists cultura_id uuid;
+alter table public.analises_solo add column if not exists profundidade text;
+alter table public.analises_solo add column if not exists laboratorio text;
+alter table public.analises_solo add column if not exists numero_laudo text;
+alter table public.analises_solo add column if not exists fotos_laudo jsonb;
+alter table public.analises_solo add column if not exists ph_cacl2 numeric;
+alter table public.analises_solo add column if not exists ph_agua numeric;
+alter table public.analises_solo add column if not exists mo numeric;
+alter table public.analises_solo add column if not exists p numeric;
+alter table public.analises_solo add column if not exists p_rem numeric;
+alter table public.analises_solo add column if not exists k numeric;
+alter table public.analises_solo add column if not exists ca numeric;
+alter table public.analises_solo add column if not exists mg numeric;
+alter table public.analises_solo add column if not exists al numeric;
+alter table public.analises_solo add column if not exists h_al numeric;
+alter table public.analises_solo add column if not exists sb numeric;
+alter table public.analises_solo add column if not exists ctc numeric;
+alter table public.analises_solo add column if not exists v numeric;
+alter table public.analises_solo add column if not exists m numeric;
+alter table public.analises_solo add column if not exists s numeric;
+alter table public.analises_solo add column if not exists b numeric;
+alter table public.analises_solo add column if not exists cu numeric;
+alter table public.analises_solo add column if not exists fe numeric;
+alter table public.analises_solo add column if not exists mn numeric;
+alter table public.analises_solo add column if not exists zn numeric;
+alter table public.analises_solo add column if not exists argila numeric;
+alter table public.analises_solo add column if not exists silte numeric;
+alter table public.analises_solo add column if not exists areia numeric;
+alter table public.analises_solo add column if not exists v_meta numeric;
+alter table public.analises_solo add column if not exists prnt numeric;
+alter table public.analises_solo add column if not exists necessidade_calcario numeric;
+alter table public.analises_solo add column if not exists recomendacao text;
+alter table public.analises_solo add column if not exists observacao text;
+create index if not exists analises_solo_data_idx on public.analises_solo (data);
+alter table public.analises_solo enable row level security;
+drop policy if exists "equipe acessa analises_solo" on public.analises_solo;
+create policy "equipe acessa analises_solo" on public.analises_solo
+  for all to authenticated using (true) with check (true);
+
 -- Planejamento da safra
 create table if not exists public.planejamento (
   id uuid primary key default gen_random_uuid(),

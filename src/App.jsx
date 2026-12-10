@@ -11,10 +11,12 @@ import Login from "./pages/Login";
 import Painel from "./pages/Painel";
 import { Diesel, Equipe, Financeiro, Fretes, Lavoura, Maquinas, Quimicos, Vendas } from "./pages/Secoes";
 import Sincronizacao from "./pages/Sincronizacao";
+import Solo from "./pages/Solo";
 
 const MENU = [
   ["painel", "Painel", "painel", Painel],
   ["lavoura", "Lavoura e talhões", "cultura", Lavoura],
+  ["solo", "Análise de solo", "solo", Solo],
   ["vendas", "Vendas", "venda", Vendas],
   ["financeiro", "Financeiro", "dinheiro", Financeiro],
   ["maquinas", "Máquinas e horímetro", "trator", Maquinas],
