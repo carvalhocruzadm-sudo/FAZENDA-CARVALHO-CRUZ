@@ -184,7 +184,7 @@ function EstoqueQuimicos({ dados }) {
         </button>
       </div>
       <TabelaSimples
-        vazio="Cadastre os produtos na aba Produtos e lance as entradas."
+        vazio="Cadastre os produtos na aba Produtos e aprove as entradas."
         linhas={lista.sort((a, b) => a.insumo.nome.localeCompare(b.insumo.nome)).map((x) => ({ ...x, id: x.insumo.id }))}
         colunas={[
           { rotulo: "Produto", valor: (x) => x.insumo.nome },
@@ -209,8 +209,6 @@ export function Quimicos(props) {
   const aprovar = ["aprovar", pendentes ? `Aprovar entradas (${pendentes})` : "Aprovar entradas", AprovarEntradas];
   const abas = [
     ["estoque", "Estoque", EstoqueQuimicos],
-    ["aplicacoes", "Aplicações / saídas"],
-    ["insumo_entradas", "Entradas / compras"],
     ["insumos", "Produtos"],
   ];
   return <Secao props={props} abas={pendentes ? [aprovar, ...abas] : [...abas, aprovar]} />;
