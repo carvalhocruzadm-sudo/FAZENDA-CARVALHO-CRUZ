@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const P = {
   painel: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
@@ -10,6 +10,7 @@ const P = {
   frasco: "M9 3h6M10 3v6L5 18a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7.5 14h9",
   relogio: "M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z",
   chave: "M14.7 6.3a4 4 0 00-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 005.2-5.4l-2.6 2.6-2.8-.8-.8-2.8z",
+  chuva: "M7 15a4.5 4.5 0 01-.4-9A5.5 5.5 0 0117 7.5a3.8 3.8 0 01.5 7.5M8 18l-1 2M12 18l-1 2M16 18l-1 2",
   gota: "M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z",
   combustivel: "M3 21V5a2 2 0 012-2h7a2 2 0 012 2v16M3 21h11M6 8h5M14 10h2a2 2 0 012 2v5a1.5 1.5 0 003 0V9l-3-3",
   caixa: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
@@ -28,6 +29,7 @@ const P = {
   fechar: "M6 6l12 12M18 6L6 18",
   menu: "M4 6h16M4 12h16M4 18h16",
   sync: "M4 4v5h5M20 20v-5h-5M5.5 15a7 7 0 0012.4 2M18.5 9A7 7 0 006.1 7",
+  sino: "M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0",
   alerta: "M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z",
   sair: "M15 17l5-5-5-5M20 12H9M12 21H5a2 2 0 01-2-2V5a2 2 0 012-2h7",
   nuvem: "M7 18a5 5 0 01-.5-10A6 6 0 0118 9a4.5 4.5 0 01-.5 9z",
@@ -36,6 +38,14 @@ const P = {
   solo: "M3 9h18M3 14h18M3 19h18M8 9V5M8 5c0-1.5 1-2.5 2.5-2.5M8 5c0-1.5-1-2.5-2.5-2.5M7 12h.01M14 12h.01M11 17h.01M18 17h.01",
   subiu: "M12 19V5M5 12l7-7 7 7",
   desceu: "M12 5v14M5 12l7 7 7-7",
+  calendario: "M4 6a2 2 0 012-2h12a2 2 0 012 2v13a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 10h16M8 2v4M16 2v4",
+  camera: "M4 8a2 2 0 012-2h1.5l1.5-2h6l1.5 2H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2zM12 17a4 4 0 100-8 4 4 0 000 8z",
+  barras: "M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14",
+  check: "M5 12l5 5L20 7",
+  esquerda: "M15 18l-6-6 6-6",
+  direita: "M9 18l6-6-6-6",
+  atividade: "M9 3h6v3H9zM9 4.5H6a1 1 0 00-1 1V20a1 1 0 001 1h12a1 1 0 001-1V5.5a1 1 0 00-1-1h-3M9 13l2 2 4-4",
+  pasta: "M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z",
 };
 
 export function Icone({ nome, tamanho = 18, className }) {
@@ -56,9 +66,37 @@ export function Stat({ rotulo, valor, sub, cor }) {
   );
 }
 
-export function Abas({ abas, atual, aoTrocar }) {
+export function Abas({ abas, atual, aoTrocar, className = "" }) {
+  const caixa = useRef(null);
+
+  // A roda do mouse (para cima/baixo) rola as abas para o lado quando não cabem.
+  useEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const rodar = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const noFim = e.deltaY > 0 ? el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 : el.scrollLeft <= 0;
+      if (noFim) return; // deixa a página rolar normalmente
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", rodar, { passive: false });
+    return () => el.removeEventListener("wheel", rodar);
+  }, []);
+
+  // A aba aberta sempre fica à vista (não some cortada na beirada).
+  useEffect(() => {
+    const el = caixa.current;
+    const ativa = el?.querySelector("button.ativa");
+    if (!ativa) return;
+    const esq = ativa.offsetLeft - el.offsetLeft;
+    const dir = esq + ativa.offsetWidth;
+    if (esq < el.scrollLeft) el.scrollLeft = esq - 8;
+    else if (dir > el.scrollLeft + el.clientWidth) el.scrollLeft = dir - el.clientWidth + 8;
+  }, [atual]);
+
   return (
-    <div className="abas" role="tablist">
+    <div ref={caixa} className={`abas ${className}`} role="tablist">
       {abas.map(([id, rotulo]) => (
         <button key={id} role="tab" aria-selected={atual === id} className={atual === id ? "ativa" : ""} onClick={() => aoTrocar(id)}>
           {rotulo}
@@ -102,8 +140,8 @@ export function SeletorPeriodo({ periodos, valor, aoMudar }) {
   );
 }
 
-/** Tabela simples de relatório. `colunas`: [{ rotulo, valor(linha), num }] */
-export function TabelaSimples({ colunas, linhas, rodape, vazio = "Nada para mostrar." }) {
+/** Tabela simples de relatório. `colunas`: [{ rotulo, valor(linha), num }]. `aoClicar(linha)`: a linha toda abre. */
+export function TabelaSimples({ colunas, linhas, rodape, vazio = "Nada para mostrar.", aoClicar }) {
   if (!linhas.length) return <div className="vazio">{vazio}</div>;
   return (
     <div className="tabela cartoes">
@@ -111,7 +149,7 @@ export function TabelaSimples({ colunas, linhas, rodape, vazio = "Nada para most
         <thead><tr>{colunas.map((c) => <th key={c.rotulo} className={c.num ? "num" : ""}>{c.rotulo}</th>)}</tr></thead>
         <tbody>
           {linhas.map((l, i) => (
-            <tr key={l.id ?? i}>
+            <tr key={l.id ?? i} className={aoClicar ? "clicavel" : undefined} onClick={aoClicar ? () => aoClicar(l) : undefined}>
               {colunas.map((c) => <td key={c.rotulo} data-rotulo={c.rotulo} className={c.num ? "num" : ""}>{c.valor(l)}</td>)}
             </tr>
           ))}

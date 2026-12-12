@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { COLECOES, apagarItem, enfileirar, gravarItem, lerFila, lerTodasColecoes, limparLocal } from "../lib/db";
+import { retirarEmEspera } from "../lib/arquivos";
+import { COLECOES, apagarItem, enfileirar, enfileirarVarias, gravarArquivo, gravarItem, gravarItens, lerFila, lerTodasColecoes, limparLocal } from "../lib/db";
+import { ESQUEMA } from "../lib/esquema";
 import { SEED } from "../lib/seed";
 import { supabaseConfigurado } from "../lib/supabase";
-import { atualizarContadores, iniciarAutoSync, sincronizar } from "../lib/sync";
+import { aplicarFila, atualizarContadores, iniciarAutoSync, pedirEnvioEmSegundoPlano, sincronizar } from "../lib/sync";
 
 const vazio = () => Object.fromEntries(COLECOES.map((c) => [c, []]));
 
-function novoId() {
+export function novoId() {
   if (crypto.randomUUID) return crypto.randomUUID();
   // Navegadores antigos (e http fora de localhost) não têm randomUUID.
   return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
@@ -15,27 +17,20 @@ function novoId() {
 }
 
 /**
- * O que veio da nuvem ainda não tem o que está na fila (feito no aparelho e
- * não enviado). Reaplica a fila por cima, senão o lançamento sumiria da tela
- * até a próxima sincronização.
+ * O que veio da nuvem (ou está no aparelho) ainda não tem o que está na fila.
+ * Reaplica a fila por cima, senão o lançamento sumiria da tela até ser enviado.
  */
 async function comFilaPorCima(dados) {
-  const fila = await lerFila();
-  const d = { ...dados };
-  for (const op of fila) {
-    const lista = d[op.tabela] ?? [];
-    const semEste = lista.filter((x) => x.id !== op.payload.id);
-    d[op.tabela] = op.acao === "delete" ? semEste : [...semEste, op.payload];
-  }
-  return d;
+  return aplicarFila(dados, await lerFila());
 }
 
 /**
  * Fonte única dos dados: lê do IndexedDB na abertura (funciona sem internet),
  * grava cada alteração no aparelho, enfileira o envio e sincroniza em segundo
- * plano quando há conexão.
+ * plano quando há conexão. `usuario` (o e-mail do login) vai em `lancado_por`
+ * dos registros novos das coleções marcadas com `quemLancou` no esquema.
  */
-export function useDados() {
+export function useDados(usuario) {
   const [dados, setDados] = useState(vazio);
   const [pronto, setPronto] = useState(false);
   const [erro, setErro] = useState(null);
@@ -48,7 +43,7 @@ export function useDados() {
     let parar = () => {};
     (async () => {
       try {
-        const local = await lerTodasColecoes();
+        const local = await comFilaPorCima(await lerTodasColecoes());
         // Modo demonstração: sem nuvem, o cadastro inicial nasce no aparelho.
         // Com Supabase ele vem do schema.sql.
         if (!supabaseConfigurado && local.culturas.length === 0) {
@@ -64,27 +59,37 @@ export function useDados() {
       } finally {
         setPronto(true);
       }
+      // Cada sincronização que dá certo entrega os dados em receberDaNuvem.
       parar = iniciarAutoSync(receberDaNuvem);
-      const daNuvem = await sincronizar();
-      if (daNuvem) receberDaNuvem(daNuvem);
+      await sincronizar();
     })();
     return () => parar();
   }, [receberDaNuvem]);
 
   const sincronizarAgora = useCallback(async () => {
-    const daNuvem = await sincronizar();
-    if (daNuvem) await receberDaNuvem(daNuvem);
-  }, [receberDaNuvem]);
+    await sincronizar();
+  }, []);
 
   const salvar = useCallback(async (colecao, registro) => {
     const item = { ...registro, id: registro.id || novoId(), atualizado_em: new Date().toISOString() };
+    if (!registro.id && ESQUEMA[colecao]?.quemLancou) item.lancado_por = usuario || null;
+    // Comprovante novo: guarda no aparelho e enfileira o envio antes do
+    // registro, para o arquivo já estar na nuvem quando o lançamento chegar.
+    for (const [chave, campo] of Object.entries(ESQUEMA[colecao].campos)) {
+      const arquivo = campo.tipo === "arquivo" && item[chave] ? retirarEmEspera(item[chave]) : null;
+      if (!arquivo) continue;
+      await gravarArquivo(item[chave], { arquivo, tipo: arquivo.type });
+      await enfileirar({ tabela: "comprovantes", acao: "upload", payload: { id: item[chave] } });
+    }
     setDados((d) => ({ ...d, [colecao]: [...d[colecao].filter((x) => x.id !== item.id), item] }));
     await gravarItem(colecao, item);
     await enfileirar({ tabela: colecao, acao: "upsert", payload: item });
     await atualizarContadores();
+    // Já deixa pedido: se o operador fechar o app agora, o celular manda sozinho.
+    pedirEnvioEmSegundoPlano();
     sincronizarAgora();
     return item;
-  }, [sincronizarAgora]);
+  }, [sincronizarAgora, usuario]);
 
   /** Grava vários de uma vez (importação) e sincroniza uma vez só no fim. */
   const salvarVarios = useCallback(async (colecao, registros) => {
@@ -92,11 +97,10 @@ export function useDados() {
     const itens = registros.map((r) => ({ ...r, id: r.id || novoId(), atualizado_em: agora }));
     const ids = new Set(itens.map((x) => x.id));
     setDados((d) => ({ ...d, [colecao]: [...d[colecao].filter((x) => !ids.has(x.id)), ...itens] }));
-    for (const item of itens) {
-      await gravarItem(colecao, item);
-      await enfileirar({ tabela: colecao, acao: "upsert", payload: item });
-    }
+    await gravarItens(colecao, itens);
+    await enfileirarVarias(itens.map((item) => ({ tabela: colecao, acao: "upsert", payload: item })));
     await atualizarContadores();
+    pedirEnvioEmSegundoPlano();
     sincronizarAgora();
     return itens;
   }, [sincronizarAgora]);
@@ -106,6 +110,7 @@ export function useDados() {
     await apagarItem(colecao, id);
     await enfileirar({ tabela: colecao, acao: "delete", payload: { id } });
     await atualizarContadores();
+    pedirEnvioEmSegundoPlano();
     sincronizarAgora();
   }, [sincronizarAgora]);
 

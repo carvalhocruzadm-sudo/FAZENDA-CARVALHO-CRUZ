@@ -191,7 +191,7 @@ function Situacao({ dados, verTalhao }) {
     const t = x.anterior ? tendencia(p, x.ultima, x.anterior) : null;
     return (
       <span title={c?.rotulo} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-        {c && <i className={`ponto ${c.cor}`} />}{numero(v, p.casas)}
+        {c && <i className={`ponto-solo ${c.cor}`} />}{numero(v, p.casas)}
         {t && ["melhorou", "piorou"].includes(t.sentido) && <Icone nome={t.dif >= 0 ? "subiu" : "desceu"} tamanho={12} className={t.sentido === "melhorou" ? "positivo" : "negativo"} />}
       </span>
     );
