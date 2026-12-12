@@ -32,7 +32,9 @@ export function exibir(campo, valor, dados) {
       : brl(valor);
     case "numero": return campo.leituraMedidor ? leitura(valor) : numero(valor, campo.casas ?? 2);
     case "data": return data(valor);
-    case "fotos": return `${valor.length} ${valor.length === 1 ? "foto" : "fotos"}`;
+    case "fotos": return campo.aceitaPdf
+      ? `${valor.length} ${valor.length === 1 ? "arquivo" : "arquivos"}`
+      : `${valor.length} ${valor.length === 1 ? "foto" : "fotos"}`;
     case "booleano": return valor ? "Sim" : "Não";
     case "foto": return "📷";
     case "opcoes": return campo.opcoes.find(([v]) => v === valor)?.[1] ?? valor;

@@ -807,3 +807,15 @@ img.ampliavel { cursor: zoom-in; }
 /* Apagar pagamento que se repete: só este ou os outros meses também */
 .apagar-repeticao { display: grid; gap: 10px; }
 .apagar-repeticao .barra { margin-bottom: 0; }
+
+/* ─── Análise de solo ─────────────────────────────────────────────────────── */
+.sutil { color: var(--texto-2); }
+.ponto-solo { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c9c9bd; }
+.ponto-solo.ok { background: var(--verde-claro); }
+.ponto-solo.atencao { background: #e0b400; }
+.ponto-solo.ruim { background: var(--vermelho); }
+.grade-graficos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 16px; }
+.grade-graficos .cartao + .cartao { margin-top: 0; }
+.mini-grafico { padding: 14px 16px; }
+.mini-grafico h2 { font-size: 13px; }
+.mini-grafico small { font-size: 11px; }

@@ -183,6 +183,9 @@ export const OPERACOES = [
   "Terraplanagem", "Serviço geral",
 ];
 
+/** Camadas de amostra de solo, em centímetros. */
+export const PROFUNDIDADES = [["0-10", "0–10"], ["0-20", "0–20"], ["20-40", "20–40"], ["40-60", "40–60"], ["60-80", "60–80"]];
+
 /** NCM mais comuns das culturas da fazenda (o contador confirma). */
 export const NCM_SUGESTOES = [
   "10059010", // milho em grão
@@ -1136,6 +1139,62 @@ export const ESQUEMA = {
     },
     calcular: (r) => ({ valor: +((num(r.peso_kg) / 1000) * num(r.preco_ton)).toFixed(2) }),
     colunas: ["data", "caminhao_id", "contratante", "produto", "origem", "destino", "peso_kg", "preco_ton", "valor", "km"],
+  },
+
+  analises_solo: {
+    titulo: "Análises de solo", singular: "análise de solo", icone: "solo", lancamento: true, semRepetir: true,
+    descricao: "Uma linha por amostra do laudo (talhão + profundidade). Anexe a foto ou o PDF do laudo e copie os números. Soma de bases, CTC, V% e m% saem sozinhos quando tem Ca, Mg, K, Al e H+Al.",
+    campos: {
+      data: { tipo: "data", rotulo: "Data da coleta", obrigatorio: true, padrao: hoje },
+      talhao_id: { ...refTalhao, obrigatorio: true },
+      cultura_id: refCultura,
+      profundidade: { tipo: "opcoes", rotulo: "Profundidade (cm)", padrao: "0-20", obrigatorio: true, opcoes: PROFUNDIDADES },
+      laboratorio: { tipo: "sugestao", rotulo: "Laboratório", sugestoesDe: ["analises_solo", "laboratorio"] },
+      numero_laudo: { tipo: "texto", rotulo: "Nº do laudo / amostra" },
+      fotos_laudo: { tipo: "fotos", rotulo: "Laudo (foto ou PDF)", aceitaPdf: true, dica: "Pode tirar foto do papel ou escolher o PDF que o laboratório mandou." },
+      ph_cacl2: { tipo: "numero", rotulo: "pH em CaCl₂", casas: 2 },
+      ph_agua: { tipo: "numero", rotulo: "pH em água", casas: 2, dica: "Preencha o que vier no laudo (um ou os dois)" },
+      mo: { tipo: "numero", rotulo: "Matéria orgânica (g/dm³)", casas: 1, dica: "Se vier em %, multiplique por 10" },
+      p: { tipo: "numero", rotulo: "Fósforo P (mg/dm³)", casas: 2 },
+      p_rem: { tipo: "numero", rotulo: "P remanescente (mg/L)", casas: 1 },
+      k: { tipo: "numero", rotulo: "Potássio K (cmolc/dm³)", casas: 3, dica: "Se vier em mg/dm³, divida por 391" },
+      ca: { tipo: "numero", rotulo: "Cálcio Ca (cmolc/dm³)", casas: 2, dica: "Se vier em mmolc, divida por 10" },
+      mg: { tipo: "numero", rotulo: "Magnésio Mg (cmolc/dm³)", casas: 2 },
+      al: { tipo: "numero", rotulo: "Alumínio Al (cmolc/dm³)", casas: 2 },
+      h_al: { tipo: "numero", rotulo: "H+Al (cmolc/dm³)", casas: 2 },
+      sb: { tipo: "numero", rotulo: "Soma de bases SB (cmolc/dm³)", casas: 2, dica: "Sai sozinha de Ca + Mg + K" },
+      ctc: { tipo: "numero", rotulo: "CTC a pH 7 — T (cmolc/dm³)", casas: 2, dica: "Sai sozinha de SB + H+Al" },
+      v: { tipo: "numero", rotulo: "Saturação por bases V (%)", casas: 1 },
+      m: { tipo: "numero", rotulo: "Saturação por alumínio m (%)", casas: 1 },
+      s: { tipo: "numero", rotulo: "Enxofre S (mg/dm³)", casas: 2 },
+      b: { tipo: "numero", rotulo: "Boro B (mg/dm³)", casas: 2 },
+      cu: { tipo: "numero", rotulo: "Cobre Cu (mg/dm³)", casas: 2 },
+      fe: { tipo: "numero", rotulo: "Ferro Fe (mg/dm³)", casas: 1 },
+      mn: { tipo: "numero", rotulo: "Manganês Mn (mg/dm³)", casas: 1 },
+      zn: { tipo: "numero", rotulo: "Zinco Zn (mg/dm³)", casas: 2 },
+      argila: { tipo: "numero", rotulo: "Argila (%)", casas: 1, dica: "Se vier em g/kg, divida por 10. Muda a leitura do fósforo." },
+      silte: { tipo: "numero", rotulo: "Silte (%)", casas: 1 },
+      areia: { tipo: "numero", rotulo: "Areia (%)", casas: 1 },
+      v_meta: { tipo: "numero", rotulo: "Calagem: V% desejado", casas: 0, padrao: 60, dica: "Milho/pasto ~60, laranja ~70. Confirme com o agrônomo." },
+      prnt: { tipo: "numero", rotulo: "Calagem: PRNT do calcário (%)", casas: 0, padrao: 80 },
+      necessidade_calcario: { tipo: "numero", rotulo: "Necessidade de calcário (t/ha)", casas: 2, somenteLeitura: true, dica: "(V% desejado − V% atual) × CTC ÷ PRNT" },
+      recomendacao: { tipo: "textoLongo", rotulo: "Recomendação do agrônomo" },
+      observacao: { tipo: "textoLongo", rotulo: "Observação" },
+    },
+    aoMudar: culturaDoTalhao,
+    calcular: (r) => {
+      const n = (v) => (v == null || v === "" ? null : Number(v));
+      const ca = n(r.ca), mg = n(r.mg), k = n(r.k), al = n(r.al), hal = n(r.h_al);
+      // Só recalcula o que dá para calcular; o resto fica como veio do laudo.
+      const sb = ca != null && mg != null && k != null ? +(ca + mg + k).toFixed(2) : n(r.sb);
+      const ctc = sb != null && hal != null ? +(sb + hal).toFixed(2) : n(r.ctc);
+      const v = sb != null && ctc ? +((sb / ctc) * 100).toFixed(1) : n(r.v);
+      const m = sb != null && al != null && sb + al > 0 ? +((al / (sb + al)) * 100).toFixed(1) : n(r.m);
+      const nc = v != null && ctc && n(r.v_meta) && n(r.prnt)
+        ? +Math.max(0, ((n(r.v_meta) - v) * ctc) / n(r.prnt)).toFixed(2) : null;
+      return { sb, ctc, v, m, necessidade_calcario: nc };
+    },
+    colunas: ["data", "talhao_id", "profundidade", "laboratorio", "ph_cacl2", "ph_agua", "mo", "p", "k", "v", "necessidade_calcario"],
   },
 
   planejamento: {

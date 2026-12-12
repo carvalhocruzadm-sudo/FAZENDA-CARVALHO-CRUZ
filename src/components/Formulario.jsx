@@ -7,6 +7,7 @@ import EscolhaTalhoes from "./EscolhaTalhoes";
 import { CampoFoto } from "./Foto";
 import { ImagemAmpliavel } from "./VerFoto";
 import { CampoArquivo } from "./Comprovante";
+import { abrirArquivo, ehPdf, lerArquivo } from "../lib/anexos";
 import ConsultaProduto from "./ConsultaProduto";
 import LeituraTicket from "./LeituraTicket";
 import { Icone } from "./ui";
@@ -49,7 +50,8 @@ const MAX_FOTOS = 6;
 /** Campo já usado (abre sozinho o botão do campo opcional). Zero conta como vazio. */
 const temValor = (v) => (Array.isArray(v) ? v.length > 0 : v != null && v !== "" && v !== false && Number(v) !== 0);
 
-function Fotos({ valor, aoMudar }) {
+/** `aceitaPdf`: também deixa escolher PDF (o laudo de solo que o laboratório manda). */
+function Fotos({ valor, aoMudar, aceitaPdf }) {
   const fotos = valor ?? [];
   const [erro, setErro] = useState(null);
 
@@ -57,7 +59,7 @@ function Fotos({ valor, aoMudar }) {
     const arquivos = [...e.target.files].slice(0, MAX_FOTOS - fotos.length);
     e.target.value = "";
     try {
-      const novas = await Promise.all(arquivos.map(reduzirFoto));
+      const novas = await Promise.all(arquivos.map((a) => (aceitaPdf ? lerArquivo(a) : reduzirFoto(a))));
       setErro(null);
       aoMudar([...fotos, ...novas]);
     } catch (err) {
@@ -69,7 +71,9 @@ function Fotos({ valor, aoMudar }) {
     <div className="fotos">
       {fotos.map((f, i) => (
         <div key={i} className="foto">
-          <ImagemAmpliavel src={f} alt={`Foto ${i + 1} do rótulo`} />
+          {ehPdf(f)
+            ? <button type="button" className="pdf" onClick={() => abrirArquivo(f)}><Icone nome="lista" tamanho={28} /> PDF {i + 1}</button>
+            : <ImagemAmpliavel src={f} alt={`Foto ${i + 1}`} />}
           <button type="button" className="btn icone perigo" aria-label="Remover foto" onClick={() => aoMudar(fotos.filter((_, j) => j !== i))}>
             <Icone nome="lixo" tamanho={14} />
           </button>
@@ -77,8 +81,8 @@ function Fotos({ valor, aoMudar }) {
       ))}
       {fotos.length < MAX_FOTOS && (
         <label className="btn foto-nova">
-          <Icone nome="mais" /> Tirar / escolher foto
-          <input type="file" accept="image/*" multiple hidden onChange={adicionar} />
+          <Icone nome="mais" /> {aceitaPdf ? "Foto ou PDF" : "Tirar / escolher foto"}
+          <input type="file" accept={aceitaPdf ? "image/*,application/pdf" : "image/*"} multiple hidden onChange={adicionar} />
         </label>
       )}
       {erro && <small className="negativo">{erro}</small>}
@@ -109,7 +113,7 @@ function Campo({ colecao, chave, campo, reg, dados, aoMudar }) {
       controle = <textarea id={id} rows={2} value={valor ?? ""} onChange={(e) => set(e.target.value)} />;
       break;
     case "fotos":
-      controle = <Fotos valor={valor} aoMudar={set} />;
+      controle = <Fotos valor={valor} aoMudar={set} aceitaPdf={campo.aceitaPdf} />;
       break;
     case "numero":
     case "dinheiro":

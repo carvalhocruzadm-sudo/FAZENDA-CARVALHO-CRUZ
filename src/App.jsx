@@ -26,6 +26,7 @@ import Painel from "./pages/Painel";
 import Funcionarios from "./pages/Funcionarios";
 import { Cadastros, CadastrosCampo, Comercial, Diesel, Financeiro, Fretes, Maquinas, Pluviometro, Quimicos, Turmas, Usuarios } from "./pages/Secoes";
 import Sincronizacao from "./pages/Sincronizacao";
+import Solo from "./pages/Solo";
 import Ticket, { LINK_TICKET } from "./pages/Ticket";
 
 /**
@@ -53,6 +54,7 @@ const GRUPOS = [
   ]],
   ["Campo e pessoas", [
     ["pluviometro", "Pluviômetro", "chuva", Pluviometro, "Chuva de cada dia e de cada mês"],
+    ["solo", "Análise de solo", "solo", Solo, "Laudos de solo e a evolução de cada talhão"],
     ["turmas", "Turmas de colheita", "pessoas", Turmas, "Quanto pagar a cada turma, por semana"],
     ["equipe", "Funcionários", "pessoas", Funcionarios, "Cadastro e folha dos funcionários"],
   ]],
